@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { Logo } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -12,7 +12,6 @@ export type NavItem = { href: string; label: string; icon: LucideIcon };
 
 /** Marco de los paneles: menú lateral en escritorio, cajón en celular. */
 export function Shell({ nav, title, subtitle, children, badge }: { nav: NavItem[]; title: string; subtitle?: string; children: ReactNode; badge?: ReactNode }) {
-  const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
@@ -21,26 +20,13 @@ export function Shell({ nav, title, subtitle, children, badge }: { nav: NavItem[
     router.replace("/login");
   }
 
+  // En rutas con un id en la URL (/admin/clientes/[id]) la ruta no se conoce al compilar y usePathname
+  // suspende: el menú se prerenderiza sin resaltar y se marca la sección activa al llegar al navegador.
+  const close = () => setOpen(false);
   const links = (
-    <nav className="flex flex-1 flex-col gap-1">
-      {nav.map((item) => {
-        const active = item.href === pathname || (item.href !== nav[0].href && pathname.startsWith(item.href));
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => setOpen(false)}
-            className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${active ? "text-white" : "text-mist-400 hover:text-white"}`}
-          >
-            {active && (
-              <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl border border-cyan-400/25 bg-cyan-400/10" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
-            )}
-            <item.icon className="relative h-4.5 w-4.5" />
-            <span className="relative">{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <Suspense fallback={<NavLinks nav={nav} pathname={null} onNavigate={close} />}>
+      <ActiveNavLinks nav={nav} onNavigate={close} />
+    </Suspense>
   );
 
   const side = (
@@ -91,6 +77,34 @@ export function Shell({ nav, title, subtitle, children, badge }: { nav: NavItem[
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+function ActiveNavLinks(props: { nav: NavItem[]; onNavigate: () => void }) {
+  return <NavLinks {...props} pathname={usePathname()} />;
+}
+
+function NavLinks({ nav, pathname, onNavigate }: { nav: NavItem[]; pathname: string | null; onNavigate: () => void }) {
+  return (
+    <nav className="flex flex-1 flex-col gap-1">
+      {nav.map((item) => {
+        const active = pathname !== null && (item.href === pathname || (item.href !== nav[0].href && pathname.startsWith(item.href)));
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${active ? "text-white" : "text-mist-400 hover:text-white"}`}
+          >
+            {active && (
+              <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl border border-cyan-400/25 bg-cyan-400/10" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+            )}
+            <item.icon className="relative h-4.5 w-4.5" />
+            <span className="relative">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

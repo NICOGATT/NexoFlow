@@ -1,0 +1,65 @@
+# Producción del portal: web + API. La base es Supabase (o el Postgres local mientras tanto).
+#
+#   docker compose -f docker-compose.prod.yml up -d                                  # web + API
+#   docker compose -f docker-compose.prod.yml --profile tunnel up -d                 # + Cloudflare Tunnel
+#   docker compose -f docker-compose.prod.yml --profile tunnel --profile autoupdate up -d   # + actualización automática
+#
+# Las imágenes las publica GitHub Actions (.github/workflows/deploy.yml) en GHCR.
+# Variables: .env.prod (API) y .env.deploy (túnel y acceso a GHCR). Ver los .example.
+name: nexoflow
+
+services:
+  api:
+    image: ${IMAGE_PREFIX:-ghcr.io/nicogatt}/nexoflow-api:${TAG:-latest}
+    build: ./apps/api
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+    # Permite llegar a n8n en la misma PC: N8N_URL=http://host.docker.internal:5678
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  web:
+    image: ${IMAGE_PREFIX:-ghcr.io/nicogatt}/nexoflow-web:${TAG:-latest}
+    build:
+      context: ./apps/web
+      args:
+        API_URL: http://api:4000
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:4000
+    # Solo en esta PC, para probar. Desde internet se entra por el túnel. El 3000 lo usa Easypanel.
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Publica la web en tu dominio sin abrir puertos del router. En Cloudflare, el "Public hostname"
+  # del túnel apunta a http://web:3000.
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file:
+      - path: .env.deploy
+        required: false
+    depends_on:
+      - web
+
+  # Cada INTERVAL segundos baja las imágenes nuevas de GHCR y reinicia solo lo que cambió.
+  updater:
+    image: docker:28-cli
+    profiles: ["autoupdate"]
+    restart: unless-stopped
+    env_file:
+      - path: .env.deploy
+        required: false
+    working_dir: /deploy
+    entrypoint: ["/bin/sh", "/deploy/deploy/updater.sh"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/deploy:ro
