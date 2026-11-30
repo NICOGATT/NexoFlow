@@ -1,0 +1,12 @@
+{
+  "name": "nexoflow-portal",
+  "private": true,
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm --prefix apps/api run db:migrate",
+    "db:seed": "npm --prefix apps/api run db:seed",
+    "dev:api": "npm --prefix apps/api run start:dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/api run build && npm --prefix apps/web run build"
+  }
+}

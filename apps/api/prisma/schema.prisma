@@ -1,0 +1,213 @@
+// Esquema del portal NexoFlow. Montos en centavos, igual que Stripe.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  CLIENT_OWNER
+  CLIENT_MEMBER
+}
+
+enum AccountStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELED
+}
+
+enum PaymentKind {
+  SETUP_PLUS_FIRST_MONTH
+  MONTHLY
+  ADJUSTMENT
+}
+
+enum PaymentStatus {
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum AutomationStatus {
+  BUILDING
+  ACTIVE
+  PAUSED
+  ERROR
+}
+
+enum RunStatus {
+  SUCCESS
+  ERROR
+  RUNNING
+}
+
+enum TicketStatus {
+  OPEN
+  WAITING_CLIENT
+  RESOLVED
+}
+
+model User {
+  id             String        @id @default(cuid())
+  email          String        @unique
+  name           String
+  passwordHash   String
+  role           Role
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organizationId String? // null para ADMIN
+  lastLoginAt    DateTime?
+  createdAt      DateTime      @default(now())
+}
+
+model Organization {
+  id               String        @id @default(cuid())
+  name             String
+  legalName        String?
+  taxId            String?
+  country          String
+  logoUrl          String?
+  status           AccountStatus @default(PENDING_PAYMENT)
+  plan             Plan          @relation(fields: [planId], references: [id])
+  planId           String
+  stripeCustomerId String?       @unique
+  internalNotes    String? // nunca sale en endpoints de cliente
+  pastDueSince     DateTime? // arranca la cuenta de días de gracia
+  welcomeSeenAt    DateTime? // la animación de bienvenida se muestra una sola vez
+  users            User[]
+  subscription     Subscription?
+  payments         Payment[]
+  automations      Automation[]
+  tickets          Ticket[]
+  createdAt        DateTime      @default(now())
+  canceledAt       DateTime?
+}
+
+model Plan {
+  id                   String         @id @default(cuid())
+  slug                 String         @unique
+  name                 String
+  tagline              String?
+  features             String[]
+  setupAmount          Int // centavos: 49000 = USD 490
+  monthlyAmount        Int // 14900 = USD 149
+  currency             String         @default("usd")
+  stripeSetupPriceId   String? // price_… one-time
+  stripeMonthlyPriceId String? // price_… recurring/month
+  automationLimit      Int
+  isPublic             Boolean        @default(true) // false = plan a medida
+  sortOrder            Int            @default(0)
+  organizations        Organization[]
+}
+
+model Subscription {
+  id                   String       @id @default(cuid())
+  organization         Organization @relation(fields: [organizationId], references: [id])
+  organizationId       String       @unique
+  stripeSubscriptionId String       @unique
+  stripeStatus         String // active | past_due | unpaid | canceled…
+  currentPeriodEnd     DateTime // = próximo cobro
+  cancelAtPeriodEnd    Boolean      @default(false)
+  updatedAt            DateTime     @updatedAt
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  organization       Organization  @relation(fields: [organizationId], references: [id])
+  organizationId     String
+  stripeInvoiceId    String        @unique
+  kind               PaymentKind
+  setupAmount        Int           @default(0)
+  subscriptionAmount Int
+  total              Int
+  currency           String
+  status             PaymentStatus
+  invoiceUrl         String?
+  paidAt             DateTime?
+  createdAt          DateTime      @default(now())
+
+  @@index([organizationId, paidAt])
+}
+
+model Automation {
+  id                 String           @id @default(cuid())
+  organization       Organization     @relation(fields: [organizationId], references: [id])
+  organizationId     String
+  name               String
+  description        String?
+  n8nWorkflowId      String           @unique
+  status             AutomationStatus @default(BUILDING)
+  minutesSavedPerRun Int              @default(0) // alimenta "horas ahorradas"
+  outcomeLabel       String? // "turnos agendados", "leads calificados"…
+  lastRunAt          DateTime?
+  lastExecutionId    String? // cursor para leer solo lo nuevo de n8n
+  createdAt          DateTime         @default(now())
+  metrics            DailyMetric[]
+  runs               AutomationRun[]
+
+  @@index([organizationId])
+}
+
+model DailyMetric {
+  automation      Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  automationId    String
+  date            DateTime   @db.Date
+  runs            Int        @default(0)
+  successes       Int        @default(0)
+  errors          Int        @default(0)
+  totalDurationMs Int        @default(0)
+
+  @@id([automationId, date])
+}
+
+// Últimas ejecuciones, para el feed en vivo del panel. Se podan las viejas.
+model AutomationRun {
+  id           String     @id // id de ejecución de n8n, con prefijo del workflow
+  automation   Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  automationId String
+  status       RunStatus
+  startedAt    DateTime
+  durationMs   Int        @default(0)
+
+  @@index([automationId, startedAt])
+}
+
+model Ticket {
+  id             String          @id @default(cuid())
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  organizationId String
+  createdById    String
+  automationId   String?
+  subject        String
+  priority       String          @default("normal")
+  status         TicketStatus    @default(OPEN)
+  messages       TicketMessage[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([organizationId, status])
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticketId  String
+  authorId  String
+  body      String
+  internal  Boolean  @default(false) // notas del equipo, ocultas al cliente
+  createdAt DateTime @default(now())
+}
+
+model StripeEvent {
+  id          String   @id // evt_… de Stripe: garantiza idempotencia
+  type        String
+  processedAt DateTime @default(now())
+}

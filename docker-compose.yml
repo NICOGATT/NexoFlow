@@ -1,0 +1,16 @@
+# Postgres solo para desarrollo. Usa el puerto 5433 porque el 5432 ya lo ocupa n8n_postgres.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: nexoflow_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nexoflow
+      POSTGRES_PASSWORD: nexoflow_dev
+      POSTGRES_DB: nexoflow
+    ports:
+      - "5433:5432"
+    volumes:
+      - nexoflow_db:/var/lib/postgresql/data
+volumes:
+  nexoflow_db:
