@@ -1,0 +1,15 @@
+node_modules
+dist
+src/generated
+test
+coverage
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+.claude
+.agents
+AGENTS.md
+CLAUDE.md
+skills-lock.json

@@ -76,6 +76,51 @@ Cubren:
 - la separación entre alta y abono en la factura;
 - el cursor de ejecuciones de n8n.
 
+## Producción con Docker
+
+`docker-compose.prod.yml` levanta la web y la API con las imágenes de producción.
+
+| Servicio | Qué es | Cuándo corre |
+| --- | --- | --- |
+| `api` | La API. Al arrancar aplica las migraciones pendientes (`prisma migrate deploy`). | Siempre |
+| `web` | La web en modo standalone, en `http://127.0.0.1:3001` (el 3000 lo usa Easypanel). | Siempre |
+| `tunnel` | Cloudflare Tunnel: publica la web en tu dominio sin abrir puertos del router. | Con `--profile tunnel` |
+| `updater` | Cada 5 minutos baja las imágenes nuevas de GHCR y reinicia lo que cambió. | Con `--profile autoupdate` |
+
+1. Copiá `.env.prod.example` a `.env.prod` y completalo. Mientras no haya Supabase, `DATABASE_URL` puede apuntar al Postgres local (`host.docker.internal:5433`).
+2. Para el túnel y la actualización automática, copiá `.env.deploy.example` a `.env.deploy`:
+   - `TUNNEL_TOKEN`: Cloudflare → Zero Trust → Networks → Tunnels. En el "Public hostname", el servicio es `http://web:3000`.
+   - `GHCR_USER` y `GHCR_TOKEN`: tu usuario de GitHub y un token con solo el permiso `read:packages`.
+3. Levantarlo:
+
+```powershell
+docker compose -f docker-compose.prod.yml --profile tunnel --profile autoupdate up -d
+```
+
+Para probar imágenes armadas en esta PC en lugar de las de GHCR: `docker compose -f docker-compose.prod.yml up -d --build`.
+
+### Pasar la base a Supabase
+
+1. En Supabase: *Project → Connect → Session pooler*. Esa cadena funciona por IPv4 y sirve para un servidor siempre prendido.
+2. Ponela en `DATABASE_URL` de `.env.prod` y reiniciá la API: las migraciones se aplican solas.
+3. Una sola vez, cargá planes y usuario admin: en `apps/api`, con esa misma `DATABASE_URL` en `.env`, `npm run db:seed`.
+
+## CI/CD (GitHub Actions)
+
+| Archivo | Cuándo corre | Qué hace |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | Cada pull request y cada push a una rama que no sea `main` | API: lint, tests y build. Web: lint, tipos y build. En pull requests, además, arma las dos imágenes Docker sin publicarlas. |
+| `.github/workflows/deploy.yml` | Cada push a `main` (o a mano con *Run workflow*) | Corre el CI y, si pasa, publica en GHCR solo las imágenes que cambiaron: `ghcr.io/<usuario>/nexoflow-api` y `nexoflow-web`, con las etiquetas `latest` y el hash del commit. |
+
+No hace falta configurar secrets en GitHub: el workflow publica con el token que GitHub le da a cada ejecución. Las claves de la app viven solo en `.env.prod`, en el servidor.
+
+Volver a una versión anterior: frená el `updater` y levantá la versión que querías por el hash de su commit:
+
+```powershell
+docker compose -f docker-compose.prod.yml stop updater
+$env:TAG = "<hash del commit>"; docker compose -f docker-compose.prod.yml up -d api web
+```
+
 ## Pendiente antes de producción
 
 - Confirmar la pasarela: Stripe no siempre acepta cuentas de Argentina. Alternativas: LLC en EE. UU., Paddle o Mercado Pago.
