@@ -4,7 +4,8 @@ const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 const nextConfig: NextConfig = {
   // Genera .next/standalone: un server.js con solo las dependencias necesarias (lo usa el Dockerfile).
-  output: "standalone",
+  // En Vercel no hace falta: Vercel arma su propio paquete.
+  output: process.env.VERCEL ? undefined : "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
