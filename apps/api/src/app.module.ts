@@ -11,6 +11,7 @@ import { AutomationsModule } from './automations/automations.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { validateEnv } from './config/env.js';
 import { EventsModule } from './events/events.module.js';
+import { AppMailModule } from './mail/mail.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { PlansModule } from './plans/plans.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -22,6 +23,7 @@ import { SupportModule } from './support/support.js';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     ScheduleModule.forRoot(),
     PrismaModule,
+    AppMailModule,
     EventsModule,
     AuthModule,
     PlansModule,

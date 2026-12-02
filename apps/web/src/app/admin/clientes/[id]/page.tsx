@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ArrowLeft, Link2, Pause, Play } from "lucide-react";
+import { ArrowLeft, Check, KeyRound, Link2, Pause, Play, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -118,6 +118,7 @@ export default function OrgDetailPage() {
                 <li key={u.id}>
                   {u.name} <span className="text-mist-500">· {u.email}</span>
                   <p className="text-xs text-mist-500">{u.lastLoginAt ? `entró ${timeAgo(u.lastLoginAt)}` : "nunca entró"}</p>
+                  <ResetPassword userId={u.id} />
                 </li>
               ))}
             </ul>
@@ -141,6 +142,88 @@ export default function OrgDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Contraseña aleatoria fácil de dictar: sin 0/O ni 1/l/I. */
+function randomPassword(length = 14): string {
+  const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint32Array(length));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
+/** El admin le pone una contraseña nueva a un usuario del cliente, para pasársela por WhatsApp o mail. */
+function ResetPassword({ userId }: { userId: string }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      await api(`/admin/users/${userId}/password`, { method: "PATCH", json: { password } });
+      setSaved(password);
+      setPassword("");
+      setOpen(false);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function copy(text: string) {
+    await navigator.clipboard.writeText(text).catch(() => null);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+
+  if (!open) {
+    return (
+      <div className="mt-1.5">
+        {saved && (
+          <p className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-ok" role="status">
+            <Check className="h-3.5 w-3.5" /> Contraseña nueva: <code className="rounded bg-ink-950/60 px-1.5 py-0.5 font-mono text-mist-50">{saved}</code>
+            <button className="text-cyan-300 hover:underline" onClick={() => copy(saved)}>{copied ? "Copiada" : "Copiar"}</button>
+          </p>
+        )}
+        <button className="inline-flex items-center gap-1.5 text-xs text-cyan-300 hover:underline" onClick={() => { setOpen(true); setSaved(null); setPassword(randomPassword()); }}>
+          <KeyRound className="h-3.5 w-3.5" /> Cambiar contraseña
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <motion.form initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} onSubmit={submit} className="mt-2 space-y-2 overflow-hidden rounded-xl border border-white/10 p-3">
+      <label className="label" htmlFor={`pw-${userId}`}>Contraseña nueva</label>
+      <div className="flex gap-2">
+        <input
+          id={`pw-${userId}`}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={10}
+          maxLength={200}
+          autoComplete="off"
+          className="input font-mono"
+        />
+        <button type="button" className="btn btn-ghost px-2.5" onClick={() => setPassword(randomPassword())} aria-label="Generar otra">
+          <RefreshCw className="h-4 w-4" />
+        </button>
+      </div>
+      <p className="text-xs text-mist-500">Mínimo 10 caracteres. El cliente queda deslogueado y entra con esta.</p>
+      {error && <ErrorNote>{error}</ErrorNote>}
+      <div className="flex gap-2">
+        <button className="btn btn-primary py-1.5 text-sm" disabled={saving}>{saving ? <Spinner className="h-4 w-4" /> : "Guardar"}</button>
+        <button type="button" className="btn btn-ghost py-1.5 text-sm" onClick={() => setOpen(false)}>Cancelar</button>
+      </div>
+    </motion.form>
   );
 }
 

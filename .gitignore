@@ -1,8 +1,9 @@
 node_modules
 .env
 .env.local
-.env.prod
+.env.prod.*
 .env.deploy
+.env.*
 dist
 .next
 apps/api/src/generated

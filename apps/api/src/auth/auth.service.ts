@@ -1,8 +1,15 @@
-import { ConflictException, Injectable, NotFoundException, OnModuleInit, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { LoginBody, RegisterBody } from './auth.schemas.js';
+import type { ChangePasswordBody, LoginBody, RegisterBody } from './auth.schemas.js';
 import type { AuthUser } from './auth.types.js';
 
 @Injectable()
@@ -46,6 +53,24 @@ export class AuthService implements OnModuleInit {
       },
     });
     return this.jwt.signAsync({ sub: user.id });
+  }
+
+  /** Cambio de contraseña del propio usuario. Devuelve una sesión nueva: las demás quedan cerradas. */
+  async changePassword(user: AuthUser, body: ChangePasswordBody): Promise<string> {
+    const row = await this.prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
+    const ok = row ? await argon2.verify(row.passwordHash, body.currentPassword).catch(() => false) : false;
+    if (!ok) throw new BadRequestException('La contraseña actual no es correcta');
+
+    await this.setPassword(user.id, body.newPassword);
+    return this.jwt.signAsync({ sub: user.id });
+  }
+
+  /** Guarda la contraseña nueva y cierra todas las sesiones abiertas de ese usuario. */
+  async setPassword(userId: string, password: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await argon2.hash(password), passwordChangedAt: new Date() },
+    });
   }
 
   async me(user: AuthUser) {

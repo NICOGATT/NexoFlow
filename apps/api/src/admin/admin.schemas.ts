@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { newPasswordSchema } from '../auth/auth.schemas.js';
 
 export const linkAutomationSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -23,5 +24,8 @@ export const updateOrgSchema = z
   .object({ internalNotes: z.string().max(5000).nullable(), logoUrl: z.string().url().max(500).nullable() })
   .partial();
 export type UpdateOrg = z.infer<typeof updateOrgSchema>;
+
+export const resetPasswordSchema = z.object({ password: newPasswordSchema });
+export type ResetPassword = z.infer<typeof resetPasswordSchema>;
 
 export const idSchema = z.string().min(1).max(40);

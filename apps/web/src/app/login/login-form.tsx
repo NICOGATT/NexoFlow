@@ -39,7 +39,10 @@ export function LoginForm() {
           <input id="email" name="email" type="email" autoComplete="email" required className="input" />
         </div>
         <div>
-          <label className="label" htmlFor="password">Contraseña</label>
+          <div className="flex items-baseline justify-between gap-3">
+            <label className="label" htmlFor="password">Contraseña</label>
+            <Link href="/recuperar" className="text-xs text-cyan-300 hover:underline">¿Olvidaste tu contraseña?</Link>
+          </div>
           <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}

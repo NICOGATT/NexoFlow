@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { Roles } from '../auth/auth.decorators.js';
 import {
   idSchema,
   linkAutomationSchema,
+  resetPasswordSchema,
   updateAutomationSchema,
   updateOrgSchema,
   type LinkAutomation,
+  type ResetPassword,
   type UpdateAutomation,
   type UpdateOrg,
 } from './admin.schemas.js';
@@ -47,6 +49,13 @@ export class AdminController {
     @Body({ schema: linkAutomationSchema }) body: LinkAutomation,
   ) {
     return this.admin.linkAutomation(id, body);
+  }
+
+  /** El admin le pone una contraseña nueva a un usuario de un cliente; sus sesiones abiertas se cierran. */
+  @Patch('users/:id/password')
+  @HttpCode(204)
+  resetPassword(@Param('id', { schema: idSchema }) id: string, @Body({ schema: resetPasswordSchema }) body: ResetPassword) {
+    return this.admin.resetPassword(id, body.password);
   }
 
   @Patch('automations/:id')

@@ -1,5 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AuthService } from '../auth/auth.service.js';
 import { daysAgo, localDay } from '../common/dates.js';
 import type { Env } from '../config/env.js';
 import { EventsService } from '../events/events.service.js';
@@ -14,6 +15,7 @@ export class AdminService {
     private readonly n8n: N8nClient,
     private readonly events: EventsService,
     private readonly config: ConfigService<Env, true>,
+    private readonly auth: AuthService,
   ) {}
 
   /** MRR, cuentas por estado, cobros recientes y automatizaciones con errores hoy. */
@@ -149,6 +151,14 @@ export class AdminService {
       data: { automationId: id, status: updated.status },
     });
     return updated;
+  }
+
+  async resetPassword(userId: string, password: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (!user) throw new NotFoundException('No existe ese usuario');
+    // La del admin se cambia desde "Mi cuenta", pidiendo la actual.
+    if (user.role === 'ADMIN') throw new ForbiddenException('Tu contraseña cambiala desde Mi cuenta');
+    await this.auth.setPassword(userId, password);
   }
 
   async n8nWorkflows() {

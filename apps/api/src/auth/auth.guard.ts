@@ -5,6 +5,7 @@ import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Role } from '../generated/prisma/enums.js';
 import { IS_PUBLIC, ROLES } from './auth.decorators.js';
+import { sessionRevoked } from './auth.session.js';
 import { SESSION_COOKIE, type AuthUser } from './auth.types.js';
 
 /**
@@ -28,18 +29,19 @@ export class AuthGuard implements CanActivate {
     const token: string | undefined = req.cookies?.[SESSION_COOKIE];
     if (!token) throw new UnauthorizedException('Iniciá sesión');
 
-    let sub: string;
+    let payload: { sub: string; iat?: number };
     try {
-      ({ sub } = await this.jwt.verifyAsync<{ sub: string }>(token));
+      payload = await this.jwt.verifyAsync<{ sub: string; iat?: number }>(token);
     } catch {
       throw new UnauthorizedException('La sesión venció');
     }
 
     const user = await this.prisma.user.findUnique({
-      where: { id: sub },
+      where: { id: payload.sub },
       include: { organization: { select: { status: true, pastDueSince: true } } },
     });
-    if (!user) throw new UnauthorizedException('La sesión venció');
+    // Cambiar la contraseña cierra las sesiones abiertas en otros dispositivos.
+    if (!user || sessionRevoked(payload.iat, user.passwordChangedAt)) throw new UnauthorizedException('La sesión venció');
 
     req.user = {
       id: user.id,

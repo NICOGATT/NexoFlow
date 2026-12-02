@@ -21,6 +21,19 @@ export const envSchema = z.object({
   GRACE_DAYS: z.coerce.number().int().min(0).default(7),
   TIMEZONE: z.string().default('America/Argentina/Buenos_Aires'),
   DEMO_SIMULATOR: bool,
+  // Mails (link para restablecer la contraseña). "log" solo los escribe en la consola: para desarrollo.
+  MAIL_TRANSPORT: z.enum(['log', 'smtp', 'resend']).default('log'),
+  MAIL_FROM: z.string().default('NexoFlow <no-reply@nexoflow.local>'),
+  // smtp://usuario:contraseña@smtp.gmail.com:587 (con Gmail, una "contraseña de aplicación").
+  SMTP_URL: z.string().optional().default(''),
+  RESEND_API_KEY: z.string().optional().default(''),
+}).superRefine((env, ctx) => {
+  if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
+    ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'hace falta con MAIL_TRANSPORT=smtp' });
+  }
+  if (env.MAIL_TRANSPORT === 'resend' && !env.RESEND_API_KEY) {
+    ctx.addIssue({ code: 'custom', path: ['RESEND_API_KEY'], message: 'hace falta con MAIL_TRANSPORT=resend' });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, LayoutDashboard, LifeBuoy } from "lucide-react";
+import { CreditCard, LayoutDashboard, LifeBuoy, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Shell, type NavItem } from "@/components/shell";
@@ -12,6 +12,7 @@ const NAV: NavItem[] = [
   { href: "/app", label: "Resumen", icon: LayoutDashboard },
   { href: "/app/facturacion", label: "Facturación", icon: CreditCard },
   { href: "/app/soporte", label: "Soporte", icon: LifeBuoy },
+  { href: "/app/cuenta", label: "Mi cuenta", icon: UserRound },
 ];
 
 export function ClientPanel({ children }: { children: ReactNode }) {

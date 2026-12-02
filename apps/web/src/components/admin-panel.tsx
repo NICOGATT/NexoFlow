@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, LayoutDashboard, LifeBuoy } from "lucide-react";
+import { Building2, LayoutDashboard, LifeBuoy, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { CommandPalette } from "@/components/command-palette";
@@ -12,6 +12,7 @@ const NAV: NavItem[] = [
   { href: "/admin", label: "Resumen", icon: LayoutDashboard },
   { href: "/admin/clientes", label: "Clientes", icon: Building2 },
   { href: "/admin/soporte", label: "Soporte", icon: LifeBuoy },
+  { href: "/admin/cuenta", label: "Mi cuenta", icon: UserRound },
 ];
 
 export function AdminPanel({ children }: { children: ReactNode }) {

@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import type { Env } from '../config/env.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { SESSION_DAYS } from './auth.types.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { SESSION_DAYS } from './auth.types.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, PasswordResetService],
+  exports: [AuthService],
 })
 export class AuthModule {}

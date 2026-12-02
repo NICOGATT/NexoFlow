@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
+import { apiUrl } from "./src/lib/api-url";
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+const API_URL = apiUrl();
 
 const nextConfig: NextConfig = {
   // Genera .next/standalone: un server.js con solo las dependencias necesarias (lo usa el Dockerfile).

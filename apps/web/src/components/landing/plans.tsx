@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { Plan } from "@/lib/api";
 import { money } from "@/lib/format";
 import { Reveal } from "@/components/ui";
+import { apiUrl } from "@/lib/api-url";
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+const API_URL = apiUrl();
 
 async function getPlans(): Promise<Plan[]> {
   try {
