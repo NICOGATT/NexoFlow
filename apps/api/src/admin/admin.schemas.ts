@@ -29,3 +29,9 @@ export const resetPasswordSchema = z.object({ password: newPasswordSchema });
 export type ResetPassword = z.infer<typeof resetPasswordSchema>;
 
 export const idSchema = z.string().min(1).max(40);
+
+export const setWorkflowActiveSchema = z.object({ active: z.boolean() });
+export type SetWorkflowActive = z.infer<typeof setWorkflowActiveSchema>;
+
+/** Los ids de n8n son letras y números (p. ej. 0fNt6V6E5zl4lwLy): nada que se pueda colar en la URL. */
+export const workflowIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);

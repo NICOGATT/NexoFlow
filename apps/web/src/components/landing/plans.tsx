@@ -51,7 +51,7 @@ export async function Plans() {
                 ))}
               </ul>
               <Link href={`/registro?plan=${p.slug}`} className={`btn mt-8 w-full ${featured ? "btn-primary" : "btn-ghost"}`}>
-                Empezar con {p.name}
+                {p.trialDays > 0 ? `Probar gratis ${p.trialDays} días` : `Empezar con ${p.name}`}
               </Link>
             </article>
           </Reveal>

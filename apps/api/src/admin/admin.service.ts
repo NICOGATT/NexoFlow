@@ -7,6 +7,7 @@ import { EventsService } from '../events/events.service.js';
 import { N8nClient } from '../automations/n8n.client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { LinkAutomation, UpdateAutomation, UpdateOrg } from './admin.schemas.js';
+import { buildWorkflowRows } from './workflows.js';
 
 @Injectable()
 export class AdminService {
@@ -141,7 +142,8 @@ export class AdminService {
     if (body.status === 'ACTIVE' && !['ACTIVE', 'PAST_DUE'].includes(current.organization.status)) {
       throw new ConflictException('La cuenta no tiene el pago al día');
     }
-    if (body.status && body.status !== current.status && this.n8n.enabled && !current.n8nWorkflowId.startsWith('demo-')) {
+    // Aunque el portal ya tenga ese estado, se lo manda a n8n: si alguien lo cambió directo en n8n, así se vuelven a poner de acuerdo.
+    if (body.status && this.n8n.enabled && !current.n8nWorkflowId.startsWith('demo-')) {
       await this.n8n.setActive(current.n8nWorkflowId, body.status === 'ACTIVE');
     }
     const updated = await this.prisma.automation.update({ where: { id }, data: body });
@@ -161,13 +163,34 @@ export class AdminService {
     await this.auth.setPassword(userId, password);
   }
 
+  /** Todos los workflows de n8n con su cliente (si tiene), si están prendidos y su última ejecución. */
   async n8nWorkflows() {
-    if (!this.n8n.enabled) return { enabled: false, workflows: [] };
-    const [workflows, linked] = await Promise.all([
+    const editorUrl = this.config.get('N8N_URL', { infer: true }).replace(/\/+$/, '');
+    if (!this.n8n.enabled) return { enabled: false, editorUrl, workflows: [] };
+    const [workflows, automations, executions] = await Promise.all([
       this.n8n.listWorkflows(),
-      this.prisma.automation.findMany({ select: { n8nWorkflowId: true } }),
+      this.prisma.automation.findMany({
+        select: { id: true, name: true, status: true, n8nWorkflowId: true, organization: { select: { id: true, name: true, status: true } } },
+      }),
+      // Sin ejecuciones la lista sirve igual: solo falta la columna de "última ejecución".
+      this.n8n.latestExecutions().catch(() => []),
     ]);
-    const taken = new Set(linked.map((l) => l.n8nWorkflowId));
-    return { enabled: true, workflows: workflows.map((w) => ({ ...w, linked: taken.has(w.id) })) };
+    const templateId = this.config.get('N8N_BOT_TEMPLATE_ID', { infer: true });
+    return { enabled: true, editorUrl, workflows: buildWorkflowRows(workflows, automations, executions, templateId) };
+  }
+
+  /**
+   * Prende o apaga en n8n un workflow que no es de ningún cliente.
+   * Los de clientes pasan por updateAutomation (respeta el pago y avisa al panel del cliente);
+   * la plantilla no se prende nunca: recibiría mensajes como si fuera un bot real.
+   */
+  async setWorkflowActive(workflowId: string, active: boolean) {
+    if (workflowId === this.config.get('N8N_BOT_TEMPLATE_ID', { infer: true })) {
+      throw new ConflictException('La plantilla del bot no se activa: se copia para cada cliente');
+    }
+    const automation = await this.prisma.automation.findUnique({ where: { n8nWorkflowId: workflowId }, select: { id: true } });
+    if (automation) throw new ConflictException('Ese workflow es de un cliente: activalo desde su automatización');
+    await this.n8n.setActive(workflowId, active);
+    return { id: workflowId, active };
   }
 }

@@ -217,7 +217,7 @@ export class BillingService {
       },
     });
     const out: PortalEvent[] = [{ orgId, type: 'account.status_changed', data: { from: prev, to: next } }];
-    if (next === 'ACTIVE' && prev === 'PENDING_PAYMENT') out.push({ orgId, type: 'account.activated', data: {} });
+    if (next === 'ACTIVE' && (prev === 'PENDING_PAYMENT' || prev === 'TRIALING')) out.push({ orgId, type: 'account.activated', data: {} });
     return out;
   }
 
@@ -276,6 +276,20 @@ export class BillingService {
       const events = await this.prisma.$transaction((tx) => this.changeStatus(tx, id, 'PAST_DUE', 'SUSPENDED'));
       events.forEach((e) => this.events.publish(e));
       this.logger.log(`Organización ${id} suspendida por falta de pago`);
+    }
+  }
+
+  /** Cada hora: las pruebas gratis vencidas pasan a PENDING_PAYMENT (el acceso ya se corta al vencer). */
+  @Interval('trial-end', 60 * 60 * 1000)
+  async endExpiredTrials() {
+    const expired = await this.prisma.organization.findMany({
+      where: { status: 'TRIALING', trialEndsAt: { lt: new Date() } },
+      select: { id: true },
+    });
+    for (const { id } of expired) {
+      const events = await this.prisma.$transaction((tx) => this.changeStatus(tx, id, 'TRIALING', 'PENDING_PAYMENT'));
+      events.forEach((e) => this.events.publish(e));
+      this.logger.log(`Organización ${id}: terminó la prueba gratis`);
     }
   }
 

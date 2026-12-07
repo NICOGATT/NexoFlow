@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthShell } from "@/components/auth-shell";
 import { ErrorNote, Spinner } from "@/components/ui";
-import { api, homeFor, type Me } from "@/lib/api";
-import { money, STATUS_LABEL } from "@/lib/format";
+import { api, homeFor, trialActive, type Me } from "@/lib/api";
+import { date, money, STATUS_LABEL } from "@/lib/format";
 
 /** Checkout: resume el cobro (alta + primer mes) y manda a Stripe. */
 export default function PlanPage() {
@@ -62,12 +62,19 @@ export default function PlanPage() {
   }
 
   const total = org.plan.setupAmount + org.plan.monthlyAmount;
+  const inTrial = trialActive(me);
+  // Terminó la prueba gratis y todavía no pagó.
+  const trialOver = !inTrial && !!org.trialEndsAt && (status === "TRIALING" || status === "PENDING_PAYMENT");
 
   return (
     <AuthShell
-      title={alreadyActive ? "Tu plan ya está activo" : "Último paso: activá tu cuenta"}
+      title={alreadyActive ? "Tu plan ya está activo" : inTrial ? "Activá tu plan" : trialOver ? "Terminó tu prueba gratis" : "Último paso: activá tu cuenta"}
       subtitle={
-        status === "SUSPENDED"
+        inTrial
+          ? `Tu prueba gratis sigue hasta el ${date(org.trialEndsAt!)}. Si activás ahora, no se corta nada.`
+          : trialOver
+            ? `Para que el asistente de ${org.name} siga atendiendo, activá el plan ${org.plan.name}.`
+            : status === "SUSPENDED"
           ? "Tu cuenta está suspendida por falta de pago. Regularizalo desde Facturación y se reactiva sola."
           : `Plan ${org.plan.name} para ${org.name}.`
       }
@@ -78,6 +85,11 @@ export default function PlanPage() {
         </button>
       ) : (
         <>
+          {inTrial && (
+            <button className="btn btn-ghost mb-6 w-full" onClick={() => router.push("/app")}>
+              Seguir con la prueba
+            </button>
+          )}
           <dl className="space-y-3 text-sm">
             <Row label="Alta e implementación" hint="Se paga una sola vez" value={money(org.plan.setupAmount, org.plan.currency)} />
             <Row label={`Abono ${org.plan.name}`} hint="Primer mes" value={money(org.plan.monthlyAmount, org.plan.currency)} />
@@ -111,7 +123,7 @@ export default function PlanPage() {
             <ShieldCheck className="h-4 w-4" />
             {config?.stripeEnabled ? "Pago seguro con Stripe. No guardamos los datos de tu tarjeta." : "Stripe no está configurado: el pago se simula para probar el flujo."}
           </p>
-          {status && status !== "PENDING_PAYMENT" && <p className="mt-2 text-center text-xs text-mist-500">Estado: {STATUS_LABEL[status]}</p>}
+          {status && status !== "PENDING_PAYMENT" && status !== "TRIALING" && <p className="mt-2 text-center text-xs text-mist-500">Estado: {STATUS_LABEL[status]}</p>}
         </>
       )}
     </AuthShell>

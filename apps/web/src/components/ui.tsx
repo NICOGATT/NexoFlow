@@ -68,6 +68,7 @@ const PILL: Record<string, string> = {
   PENDING_PAYMENT: "bg-warn/12 text-warn ring-warn/30",
   WAITING_CLIENT: "bg-warn/12 text-warn ring-warn/30",
   BUILDING: "bg-sky-400/12 text-sky-400 ring-sky-400/30",
+  TRIALING: "bg-cyan-400/12 text-cyan-300 ring-cyan-400/30",
   OPEN: "bg-sky-400/12 text-sky-400 ring-sky-400/30",
   PAUSED: "bg-mist-400/12 text-mist-200 ring-mist-400/30",
   CANCELED: "bg-mist-400/12 text-mist-200 ring-mist-400/30",

@@ -1,7 +1,8 @@
 /**
- * Datos iniciales: planes, el usuario admin y un cliente demo con 30 días de métricas.
- * Se puede correr varias veces: no duplica nada.
+ * Datos iniciales: planes y el usuario admin. Se puede correr varias veces: no duplica nada.
  *   npm run db:seed
+ * El cliente demo (con 30 días de métricas y cobros inventados) solo se crea con SEED_DEMO=true:
+ * nunca en la base de producción, para que el panel muestre solo clientes y cobros reales.
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -70,6 +71,10 @@ async function main() {
     console.log(`✓ admin ${adminEmail}`);
   }
 
+  if (process.env.SEED_DEMO !== 'true') {
+    console.log('· cliente demo: no se crea (SEED_DEMO=true para crearlo)');
+    return;
+  }
   const demoEmail = process.env.SEED_DEMO_EMAIL ?? 'demo@nexoflow.local';
   const demoPassword = process.env.SEED_DEMO_PASSWORD;
   if (!demoPassword || (await prisma.user.findUnique({ where: { email: demoEmail } }))) {

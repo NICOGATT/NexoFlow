@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ArrowLeft, Check, KeyRound, Link2, Pause, Play, RefreshCw } from "lucide-react";
+import { ArrowLeft, Check, KeyRound, Link2, MessageCircle, Pause, Play, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -17,6 +17,9 @@ interface OrgDetail {
   status: string;
   internalNotes: string | null;
   createdAt: string;
+  trialEndsAt: string | null;
+  whatsappNumber: string | null;
+  whatsappConnectedAt: string | null;
   plan: { name: string; setupAmount: number; monthlyAmount: number; currency: string; automationLimit: number };
   subscription: { stripeStatus: string; currentPeriodEnd: string; cancelAtPeriodEnd: boolean } | null;
   users: { id: string; name: string; email: string; role: string; lastLoginAt: string | null }[];
@@ -72,7 +75,9 @@ export default function OrgDetailPage() {
       </Link>
       <PageTitle
         title={org.name}
-        subtitle={`Plan ${org.plan.name} · ${money(org.plan.monthlyAmount, org.plan.currency)}/mes · cliente desde ${date(org.createdAt)}`}
+        subtitle={`Plan ${org.plan.name} · ${money(org.plan.monthlyAmount, org.plan.currency)}/mes · cliente desde ${date(org.createdAt)}${
+          org.status === "TRIALING" && org.trialEndsAt ? ` · prueba hasta el ${date(org.trialEndsAt)}` : ""
+        }`}
         right={<StatusPill status={org.status} />}
       />
       {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
@@ -104,6 +109,20 @@ export default function OrgDetailPage() {
         </section>
 
         <div className="space-y-4">
+          <section className="card flex items-center gap-3 p-5">
+            <span className={`grid h-10 w-10 place-items-center rounded-xl ${org.whatsappConnectedAt ? "bg-ok/12 text-ok" : "bg-mist-400/10 text-mist-400"}`}>
+              <MessageCircle className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold">WhatsApp</h2>
+              <p className="text-sm text-mist-400">
+                {org.whatsappConnectedAt
+                  ? `+${org.whatsappNumber ?? ""} · conectado ${timeAgo(org.whatsappConnectedAt)}`
+                  : "Todavía no escaneó el QR"}
+              </p>
+            </div>
+          </section>
+
           <section className="card p-5">
             <h2 className="font-semibold">Notas internas</h2>
             <p className="text-xs text-mist-500">El cliente nunca las ve.</p>

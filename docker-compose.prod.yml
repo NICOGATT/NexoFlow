@@ -40,7 +40,7 @@ services:
   # Publica la web en tu dominio sin abrir puertos del router. En Cloudflare, el "Public hostname"
   # del túnel apunta a http://web:3000.
   tunnel:
-    image: cloudflare/cloudflared:2025.11.1
+    image: cloudflare/cloudflared:2026.12.0
     profiles: ["tunnel"]
     restart: unless-stopped
     command: tunnel --no-autoupdate run

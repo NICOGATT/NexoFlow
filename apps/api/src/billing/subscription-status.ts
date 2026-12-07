@@ -21,7 +21,8 @@ export function accountStatusFor(stripeStatus: Stripe.Subscription.Status, curre
       return 'CANCELED';
     case 'incomplete':
     default:
-      return current === 'ACTIVE' ? 'ACTIVE' : 'PENDING_PAYMENT';
+      // Un checkout que quedó a medias no le corta la prueba gratis.
+      return current === 'ACTIVE' || current === 'TRIALING' ? current : 'PENDING_PAYMENT';
   }
 }
 
