@@ -18,6 +18,9 @@ export const envSchema = z.object({
   N8N_URL: z.string().url().default('http://localhost:5678'),
   N8N_API_KEY: z.string().optional().default(''),
   N8N_SYNC_SECONDS: z.coerce.number().int().min(5).default(30),
+  // Bot de turnos por cliente. Al registrarse, el portal copia en n8n el workflow plantilla
+  // (N8N_BOT_TEMPLATE_ID) con los datos del negocio. Sin plantilla, no se crea ningún bot.
+  N8N_BOT_TEMPLATE_ID: z.string().optional(),
   GRACE_DAYS: z.coerce.number().int().min(0).default(7),
   TIMEZONE: z.string().default('America/Argentina/Buenos_Aires'),
   DEMO_SIMULATOR: bool,

@@ -21,6 +21,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
+    "db:purge-demo": "tsx scripts/purge-demo.ts",
     "db:generate": "prisma generate",
     "stripe:setup": "tsx scripts/stripe-setup.ts",
     "stripe:listen": "stripe listen --forward-to localhost:4000/webhooks/stripe",

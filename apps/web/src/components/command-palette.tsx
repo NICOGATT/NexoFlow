@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Building2, CornerDownLeft, LayoutDashboard, LifeBuoy, Search } from "lucide-react";
+import { Building2, CornerDownLeft, LayoutDashboard, LifeBuoy, Search, Workflow } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StatusPill } from "@/components/ui";
@@ -12,6 +12,7 @@ type Item = { id: string; label: string; hint?: string; href: string; status?: s
 const PAGES: Item[] = [
   { id: "p-home", label: "Resumen", href: "/admin", kind: "page" },
   { id: "p-orgs", label: "Clientes", href: "/admin/clientes", kind: "page" },
+  { id: "p-workflows", label: "Workflows", href: "/admin/workflows", kind: "page" },
   { id: "p-support", label: "Soporte", href: "/admin/soporte", kind: "page" },
 ];
 
@@ -105,7 +106,7 @@ export function CommandPalette() {
               </div>
               <ul className="max-h-80 overflow-y-auto p-2">
                 {results.map((r, i) => {
-                  const Icon = r.kind === "org" ? Building2 : r.href.includes("soporte") ? LifeBuoy : LayoutDashboard;
+                  const Icon = r.kind === "org" ? Building2 : r.href.includes("soporte") ? LifeBuoy : r.href.includes("workflows") ? Workflow : LayoutDashboard;
                   return (
                     <li key={r.id}>
                       <button

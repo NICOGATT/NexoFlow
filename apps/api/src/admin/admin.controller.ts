@@ -4,10 +4,13 @@ import {
   idSchema,
   linkAutomationSchema,
   resetPasswordSchema,
+  setWorkflowActiveSchema,
   updateAutomationSchema,
   updateOrgSchema,
+  workflowIdSchema,
   type LinkAutomation,
   type ResetPassword,
+  type SetWorkflowActive,
   type UpdateAutomation,
   type UpdateOrg,
 } from './admin.schemas.js';
@@ -26,6 +29,15 @@ export class AdminController {
   @Get('n8n/workflows')
   workflows() {
     return this.admin.n8nWorkflows();
+  }
+
+  /** Solo para workflows sin cliente; los de clientes se manejan con PATCH automations/:id. */
+  @Patch('n8n/workflows/:id')
+  setWorkflowActive(
+    @Param('id', { schema: workflowIdSchema }) id: string,
+    @Body({ schema: setWorkflowActiveSchema }) body: SetWorkflowActive,
+  ) {
+    return this.admin.setWorkflowActive(id, body.active);
   }
 
   @Get('organizations')

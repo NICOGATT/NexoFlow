@@ -14,6 +14,8 @@ export interface N8nWorkflowSummary {
   id: string;
   name: string;
   active: boolean;
+  tags: string[];
+  updatedAt: string | null;
 }
 
 /** Cliente mínimo de la API pública de n8n (/api/v1). */
@@ -54,8 +56,19 @@ export class N8nClient {
   }
 
   async listWorkflows(): Promise<N8nWorkflowSummary[]> {
-    const body = await this.request<{ data: N8nWorkflowSummary[] }>('/workflows?limit=250');
-    return body.data.map((w) => ({ id: w.id, name: w.name, active: w.active }));
+    const body = await this.request<{
+      data: { id: string; name: string; active: boolean; isArchived?: boolean; updatedAt?: string; tags?: { name: string }[] }[];
+    }>('/workflows?limit=250');
+    return body.data
+      .filter((w) => !w.isArchived)
+      .map((w) => ({ id: w.id, name: w.name, active: w.active, tags: (w.tags ?? []).map((t) => t.name), updatedAt: w.updatedAt ?? null }));
+  }
+
+  /** Las últimas ejecuciones de todos los workflows juntas, las más nuevas primero (un solo pedido). */
+  async latestExecutions(limit = 250): Promise<N8nExecution[]> {
+    const qs = new URLSearchParams({ limit: String(limit), includeData: 'false' });
+    const body = await this.request<{ data: N8nExecution[] }>(`/executions?${qs}`);
+    return body.data.map((e) => ({ ...e, id: String(e.id), workflowId: String(e.workflowId) }));
   }
 
   async setActive(workflowId: string, active: boolean): Promise<void> {
