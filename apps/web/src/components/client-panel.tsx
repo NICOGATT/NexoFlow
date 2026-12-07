@@ -21,11 +21,14 @@ const NAV: NavItem[] = [
 export function ClientPanel({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
+  // La hora se lee al llegar la sesión, nunca al dibujar: leerla en el prerender rompe el build.
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     api<Me>("/auth/me")
       .then((m) => {
         if (m.role === "ADMIN") return router.replace("/admin");
+        setNow(Date.now());
         setMe(m);
       })
       .catch(() => router.replace("/login?next=/app"));
@@ -41,7 +44,7 @@ export function ClientPanel({ children }: { children: ReactNode }) {
         subtitle={org ? `Plan ${org.plan.name}` : undefined}
         badge={org ? <StatusPill status={org.status} /> : <Spinner className="h-4 w-4 text-cyan-300" />}
       >
-        {trialActive(me) && <TrialBanner days={trialDaysLeft(me)} />}
+        {now !== null && trialActive(me, now) && <TrialBanner days={trialDaysLeft(me, now)} />}
         {children}
       </Shell>
     </MeContext.Provider>
