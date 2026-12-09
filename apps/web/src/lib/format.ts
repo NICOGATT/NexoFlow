@@ -30,6 +30,7 @@ export function timeAgo(iso: string | Date | number, now = Date.now()) {
 }
 
 export const STATUS_LABEL: Record<string, string> = {
+  TRIALING: "En prueba",
   PENDING_PAYMENT: "Pago pendiente",
   ACTIVE: "Activa",
   PAST_DUE: "Pago vencido",

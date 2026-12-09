@@ -8,7 +8,9 @@ export type PortalEventType =
   | 'payment.failed'
   | 'execution.created'
   | 'automation.updated'
-  | 'ticket.updated';
+  | 'ticket.updated'
+  | 'whatsapp.updated'
+  | 'organization.created';
 
 export interface PortalEvent {
   /** Organización afectada. Los admins ven todo. */

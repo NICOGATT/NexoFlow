@@ -23,6 +23,7 @@ export function RegisterForm() {
   }, []);
 
   const plan = plans.find((p) => p.slug === slug) ?? plans[0];
+  const trialDays = plan?.trialDays ?? 0;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,7 +41,8 @@ export function RegisterForm() {
           planSlug: plan?.slug,
         },
       });
-      router.push("/plan");
+      // Con prueba gratis va directo a conectar su WhatsApp; sin prueba, al pago.
+      router.push(trialDays > 0 ? "/app/whatsapp" : "/plan");
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);
@@ -95,9 +97,13 @@ export function RegisterForm() {
             </div>
             <div className="flex justify-between border-t border-white/5 pt-3 text-base font-semibold">
               <dt>Hoy pagás</dt>
-              <dd className="text-cyan-300">{money(plan.setupAmount + plan.monthlyAmount, plan.currency)}</dd>
+              <dd className="text-cyan-300">{money(trialDays > 0 ? 0 : plan.setupAmount + plan.monthlyAmount, plan.currency)}</dd>
             </div>
-            <p className="text-xs text-mist-400">Después, {money(plan.monthlyAmount, plan.currency)} por mes. Cancelás cuando quieras.</p>
+            <p className="text-xs text-mist-400">
+              {trialDays > 0
+                ? `Probás gratis ${trialDays} días, sin tarjeta. Si te sirve, activás el plan: alta y primer mes juntos, después ${money(plan.monthlyAmount, plan.currency)} por mes.`
+                : `Después, ${money(plan.monthlyAmount, plan.currency)} por mes. Cancelás cuando quieras.`}
+            </p>
           </dl>
         </motion.div>
       </AnimatePresence>
@@ -105,7 +111,11 @@ export function RegisterForm() {
   );
 
   return (
-    <AuthShell title="Creá tu cuenta" subtitle="Un minuto y pasás al pago." aside={aside}>
+    <AuthShell
+      title={trialDays > 0 ? `Probá gratis ${trialDays} días` : "Creá tu cuenta"}
+      subtitle={trialDays > 0 ? "Creá tu cuenta, conectá tu WhatsApp y mirá al asistente trabajar. Sin tarjeta." : "Un minuto y pasás al pago."}
+      aside={aside}
+    >
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -128,7 +138,7 @@ export function RegisterForm() {
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
         <button className="btn btn-primary w-full py-3" disabled={loading || !plan}>
-          {loading ? <Spinner /> : "Continuar al pago"}
+          {loading ? <Spinner /> : trialDays > 0 ? "Empezar la prueba gratis" : "Continuar al pago"}
         </button>
       </form>
       <p className="mt-6 text-center text-sm text-mist-400">

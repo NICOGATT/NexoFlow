@@ -31,7 +31,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 
 // ───────────── Tipos de respuesta ─────────────
 
-export type AccountStatus = "PENDING_PAYMENT" | "ACTIVE" | "PAST_DUE" | "SUSPENDED" | "CANCELED";
+export type AccountStatus = "TRIALING" | "PENDING_PAYMENT" | "ACTIVE" | "PAST_DUE" | "SUSPENDED" | "CANCELED";
 export type Role = "ADMIN" | "CLIENT_OWNER" | "CLIENT_MEMBER";
 
 export interface Plan {
@@ -43,6 +43,8 @@ export interface Plan {
   monthlyAmount: number;
   currency: string;
   automationLimit: number;
+  /** Días de prueba gratis al registrarse (0 = sin prueba). */
+  trialDays: number;
 }
 
 export interface Me {
@@ -55,6 +57,7 @@ export interface Me {
     name: string;
     logoUrl: string | null;
     status: AccountStatus;
+    trialEndsAt: string | null;
     welcomeSeenAt: string | null;
     plan: { slug: string; name: string; monthlyAmount: number; setupAmount: number; currency: string };
   } | null;
@@ -116,5 +119,38 @@ export function homeFor(me: Me): string {
   if (me.role === "ADMIN") return "/admin";
   const status = me.organization?.status;
   if (status === "ACTIVE" || status === "PAST_DUE") return "/app";
+  if (status === "TRIALING" && trialActive(me)) return "/app";
   return "/plan";
+}
+
+/** La prueba gratis sigue vigente (el estado puede tardar hasta una hora en pasar a PENDING_PAYMENT). */
+export function trialActive(me: Me | null, now = Date.now()): boolean {
+  const org = me?.organization;
+  return org?.status === "TRIALING" && !!org.trialEndsAt && new Date(org.trialEndsAt).getTime() > now;
+}
+
+/** Días que le quedan a la prueba, redondeando para arriba ("te queda 1 día" hasta el último momento). */
+export function trialDaysLeft(me: Me | null, now = Date.now()): number {
+  const end = me?.organization?.trialEndsAt;
+  return end ? Math.max(0, Math.ceil((new Date(end).getTime() - now) / 86_400_000)) : 0;
+}
+
+export type Weekday = "1" | "2" | "3" | "4" | "5" | "6" | "7";
+
+/** "Tu negocio": lo que usa el bot para atender. Precios en la moneda del negocio, sin centavos. */
+export interface BusinessProfile {
+  rubro: string;
+  direccion: string;
+  info: string;
+  servicios: { nombre: string; duracionMin: number; precio: number | null; descripcion: string }[];
+  horario: Partial<Record<Weekday, { abre: string; cierra: string }>>;
+}
+
+export type WhatsappState = "unavailable" | "none" | "pending" | "connected";
+
+export interface WhatsappStatus {
+  state: WhatsappState;
+  number: string | null;
+  connectedAt: string | null;
+  qr?: string | null;
 }

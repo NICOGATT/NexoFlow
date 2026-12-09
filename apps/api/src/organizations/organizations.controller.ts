@@ -21,6 +21,7 @@ export class OrganizationsController {
       logoUrl: org.logoUrl,
       status: org.status,
       pastDueSince: org.pastDueSince,
+      trialEndsAt: org.trialEndsAt,
       welcomeSeenAt: org.welcomeSeenAt,
       plan: {
         slug: org.plan.slug,
