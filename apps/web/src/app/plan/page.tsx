@@ -91,7 +91,7 @@ export default function PlanPage() {
             </button>
           )}
           <dl className="space-y-3 text-sm">
-            <Row label="Alta e implementación" hint="Se paga una sola vez" value={money(org.plan.setupAmount, org.plan.currency)} />
+            {org.plan.setupAmount > 0 && <Row label="Alta e implementación" hint="Se paga una sola vez" value={money(org.plan.setupAmount, org.plan.currency)} />}
             <Row label={`Abono ${org.plan.name}`} hint="Primer mes" value={money(org.plan.monthlyAmount, org.plan.currency)} />
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}

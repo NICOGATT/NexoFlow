@@ -87,10 +87,12 @@ export function RegisterForm() {
             ))}
           </ul>
           <dl className="mt-6 space-y-2 border-t border-white/5 pt-5 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-mist-200">Alta (una sola vez)</dt>
-              <dd>{money(plan.setupAmount, plan.currency)}</dd>
-            </div>
+            {plan.setupAmount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-mist-200">Alta (una sola vez)</dt>
+                <dd>{money(plan.setupAmount, plan.currency)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-mist-200">Primer mes</dt>
               <dd>{money(plan.monthlyAmount, plan.currency)}</dd>
@@ -101,7 +103,7 @@ export function RegisterForm() {
             </div>
             <p className="text-xs text-mist-400">
               {trialDays > 0
-                ? `Probás gratis ${trialDays} días, sin tarjeta. Si te sirve, activás el plan: alta y primer mes juntos, después ${money(plan.monthlyAmount, plan.currency)} por mes.`
+                ? `Probás gratis ${trialDays} días, sin tarjeta. Si te sirve, activás el plan{plan.setupAmount > 0 ? ": alta y primer mes juntos" : ""}, después ${money(plan.monthlyAmount, plan.currency)} por mes.`
                 : `Después, ${money(plan.monthlyAmount, plan.currency)} por mes. Cancelás cuando quieras.`}
             </p>
           </dl>

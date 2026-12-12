@@ -50,7 +50,9 @@ export class BillingService {
 
     if (org.status === 'ACTIVE' || org.status === 'PAST_DUE') throw new ConflictException('Tu plan ya está activo');
     if (org.status === 'SUSPENDED') throw new ConflictException('Regularizá el pago desde Facturación');
-    if (!org.plan.stripeMonthlyPriceId || !org.plan.stripeSetupPriceId) {
+    // Con alta en 0 el plan es solo suscripción: no hace falta (ni se cobra) el precio único.
+    const withSetup = org.plan.setupAmount > 0;
+    if (!org.plan.stripeMonthlyPriceId || (withSetup && !org.plan.stripeSetupPriceId)) {
       throw new ServiceUnavailableException('Este plan todavía no tiene precios en Stripe');
     }
 
@@ -71,7 +73,7 @@ export class BillingService {
       client_reference_id: org.id,
       line_items: [
         { price: org.plan.stripeMonthlyPriceId, quantity: 1 }, // recurrente
-        { price: org.plan.stripeSetupPriceId, quantity: 1 }, // único: solo en la primera factura
+        ...(withSetup ? [{ price: org.plan.stripeSetupPriceId!, quantity: 1 }] : []), // único: solo en la primera factura
       ],
       metadata: { orgId: org.id },
       subscription_data: { metadata: { orgId: org.id } },
