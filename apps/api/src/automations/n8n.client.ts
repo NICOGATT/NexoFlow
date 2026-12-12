@@ -43,12 +43,15 @@ export class N8nClient {
     return this.apiKey.length > 0;
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  private async request<T>(path: string, init: RequestInit = {}, timeoutMs = 10_000): Promise<T> {
     if (!this.enabled) throw new ServiceUnavailableException('n8n no está configurado');
     const res = await fetch(`${this.baseUrl}/api/v1${path}`, {
       ...init,
       headers: { 'X-N8N-API-KEY': this.apiKey, accept: 'application/json', ...init.headers },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
+    }).catch((err: unknown) => {
+      this.logger.warn(`n8n ${init.method ?? 'GET'} ${path} falló: ${(err as Error).message}`);
+      throw new ServiceUnavailableException('n8n no respondió a tiempo');
     });
     if (!res.ok) {
       this.logger.warn(`n8n ${init.method ?? 'GET'} ${path} → ${res.status}`);
@@ -117,9 +120,12 @@ export class N8nClient {
     }
   }
 
+  /** Activar registra los webhooks y triggers del workflow: con muchos nodos tarda bastante más que apagar. */
   async setActive(workflowId: string, active: boolean): Promise<void> {
-    await this.request(`/workflows/${encodeURIComponent(workflowId)}/${active ? 'activate' : 'deactivate'}`, {
-      method: 'POST',
-    });
+    await this.request(
+      `/workflows/${encodeURIComponent(workflowId)}/${active ? 'activate' : 'deactivate'}`,
+      { method: 'POST' },
+      30_000,
+    );
   }
 }
