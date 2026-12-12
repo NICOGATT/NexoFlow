@@ -41,7 +41,9 @@ export async function Plans() {
                 <span className="font-display text-4xl font-extrabold">{money(p.monthlyAmount, p.currency)}</span>
                 <span className="text-mist-400">/mes</span>
               </p>
-              <p className="mt-1 text-sm text-mist-400">+ {money(p.setupAmount, p.currency)} de alta, una sola vez</p>
+              <p className="mt-1 text-sm text-mist-400">
+                {p.setupAmount > 0 ? `+ ${money(p.setupAmount, p.currency)} de alta, una sola vez` : "Sin costo de alta"}
+              </p>
               <ul className="mt-6 flex-1 space-y-2.5 text-sm">
                 {p.features.map((f) => (
                   <li key={f} className="flex gap-2.5">
