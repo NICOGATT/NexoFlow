@@ -7,19 +7,36 @@ import {
   setWorkflowActiveSchema,
   updateAutomationSchema,
   updateOrgSchema,
+  updatePlanSchema,
   workflowIdSchema,
   type LinkAutomation,
   type ResetPassword,
   type SetWorkflowActive,
   type UpdateAutomation,
   type UpdateOrg,
+  type UpdatePlan,
 } from './admin.schemas.js';
 import { AdminService } from './admin.service.js';
+import { PlansAdminService } from './plans-admin.service.js';
 
 @Controller('admin')
 @Roles('ADMIN')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly plans: PlansAdminService,
+  ) {}
+
+  @Get('plans')
+  listPlans() {
+    return this.plans.list();
+  }
+
+  /** Cambia nombre, textos, límites o precios. Si cambia un monto, crea el precio nuevo en Stripe. */
+  @Patch('plans/:id')
+  updatePlan(@Param('id', { schema: idSchema }) id: string, @Body({ schema: updatePlanSchema }) body: UpdatePlan) {
+    return this.plans.update(id, body);
+  }
 
   @Get('overview')
   overview() {

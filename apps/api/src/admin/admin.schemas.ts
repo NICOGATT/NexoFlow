@@ -35,3 +35,17 @@ export type SetWorkflowActive = z.infer<typeof setWorkflowActiveSchema>;
 
 /** Los ids de n8n son letras y números (p. ej. 0fNt6V6E5zl4lwLy): nada que se pueda colar en la URL. */
 export const workflowIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+
+/** Montos en centavos (14900 = USD 149). Stripe no acepta menos de 50. */
+export const updatePlanSchema = z
+  .object({
+    name: z.string().trim().min(2).max(60),
+    tagline: z.string().trim().max(160).nullable(),
+    features: z.array(z.string().trim().min(1).max(160)).max(15),
+    setupAmount: z.number().int().min(0).max(10_000_000),
+    monthlyAmount: z.number().int().min(50).max(10_000_000),
+    automationLimit: z.number().int().min(1).max(1000),
+    isPublic: z.boolean(),
+  })
+  .partial();
+export type UpdatePlan = z.infer<typeof updatePlanSchema>;
