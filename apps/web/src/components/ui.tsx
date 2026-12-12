@@ -68,6 +68,7 @@ const PILL: Record<string, string> = {
   PENDING_PAYMENT: "bg-warn/12 text-warn ring-warn/30",
   WAITING_CLIENT: "bg-warn/12 text-warn ring-warn/30",
   BUILDING: "bg-sky-400/12 text-sky-400 ring-sky-400/30",
+  TRIALING: "bg-cyan-400/12 text-cyan-300 ring-cyan-400/30",
   OPEN: "bg-sky-400/12 text-sky-400 ring-sky-400/30",
   PAUSED: "bg-mist-400/12 text-mist-200 ring-mist-400/30",
   CANCELED: "bg-mist-400/12 text-mist-200 ring-mist-400/30",
@@ -169,5 +170,25 @@ export function ErrorNote({ children }: { children: ReactNode }) {
     >
       {children}
     </motion.p>
+  );
+}
+
+/** Interruptor accesible (role="switch"). Muestra un spinner mientras `busy`. */
+export function Switch({ checked, onChange, busy = false, disabled = false, label }: { checked: boolean; onChange: () => void; busy?: boolean; disabled?: boolean; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      title={label}
+      disabled={disabled || busy}
+      onClick={onChange}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:cursor-not-allowed disabled:opacity-60 ${checked ? "bg-ok" : "bg-white/15"}`}
+    >
+      <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`}>
+        {busy && <Spinner className="h-3 w-3 text-ink-900" />}
+      </span>
+    </button>
   );
 }

@@ -21,6 +21,10 @@ describe('accountStatusFor', () => {
   it('incomplete no da acceso a una cuenta nueva', () => {
     expect(accountStatusFor('incomplete', 'PENDING_PAYMENT')).toBe('PENDING_PAYMENT');
   });
+  it('un checkout a medias no corta la prueba gratis, y pagar la termina', () => {
+    expect(accountStatusFor('incomplete', 'TRIALING')).toBe('TRIALING');
+    expect(accountStatusFor('active', 'TRIALING')).toBe('ACTIVE');
+  });
 });
 
 describe('splitInvoice', () => {
@@ -54,6 +58,7 @@ describe('hasPaidAccess', () => {
     organizationId: 'o',
     organizationStatus: 'ACTIVE',
     pastDueSince: null,
+    trialEndsAt: null,
   };
   const now = new Date('2026-11-28T12:00:00Z');
   it('sin pagar no entra', () => {
@@ -64,6 +69,12 @@ describe('hasPaidAccess', () => {
     const since = (days: number) => new Date(now.getTime() - days * 86_400_000);
     expect(hasPaidAccess({ ...base, organizationStatus: 'PAST_DUE', pastDueSince: since(3) }, 7, now)).toBe(true);
     expect(hasPaidAccess({ ...base, organizationStatus: 'PAST_DUE', pastDueSince: since(8) }, 7, now)).toBe(false);
+  });
+  it('en prueba gratis entra hasta que vence', () => {
+    const inDays = (days: number) => new Date(now.getTime() + days * 86_400_000);
+    expect(hasPaidAccess({ ...base, organizationStatus: 'TRIALING', trialEndsAt: inDays(2) }, 7, now)).toBe(true);
+    expect(hasPaidAccess({ ...base, organizationStatus: 'TRIALING', trialEndsAt: inDays(-1) }, 7, now)).toBe(false);
+    expect(hasPaidAccess({ ...base, organizationStatus: 'TRIALING', trialEndsAt: null }, 7, now)).toBe(false);
   });
   it('el admin siempre entra', () => {
     expect(hasPaidAccess({ ...base, role: 'ADMIN', organizationStatus: null }, 7, now)).toBe(true);

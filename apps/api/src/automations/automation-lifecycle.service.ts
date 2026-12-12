@@ -6,7 +6,7 @@ import { N8nClient } from './n8n.client.js';
 
 /**
  * Corta y reanuda los workflows según el estado de pago:
- * - SUSPENDED o CANCELED: apaga en n8n las automatizaciones activas y las marca PAUSED.
+ * - SUSPENDED, CANCELED o fin de la prueba gratis: apaga en n8n las automatizaciones activas y las marca PAUSED.
  * - vuelve a ACTIVE: reactiva las que había pausado el sistema.
  */
 @Injectable()
@@ -32,8 +32,9 @@ export class AutomationLifecycleService implements OnModuleInit, OnModuleDestroy
   }
 
   private async onStatus(orgId: string, { from, to }: { from: string; to: string }) {
-    const cut = to === 'SUSPENDED' || to === 'CANCELED';
-    const resume = to === 'ACTIVE' && (from === 'SUSPENDED' || from === 'CANCELED');
+    // También corta cuando vence la prueba gratis sin pagar, y reanuda cuando paga.
+    const cut = to === 'SUSPENDED' || to === 'CANCELED' || (from === 'TRIALING' && to === 'PENDING_PAYMENT');
+    const resume = to === 'ACTIVE' && (from === 'SUSPENDED' || from === 'CANCELED' || from === 'PENDING_PAYMENT');
     if (!cut && !resume) return;
 
     const automations = await this.prisma.automation.findMany({

@@ -12,6 +12,7 @@ const TYPES = [
   "execution.created",
   "automation.updated",
   "ticket.updated",
+  "whatsapp.updated",
 ];
 
 const EVENTS_URL = process.env.NEXT_PUBLIC_EVENTS_URL ?? "/api/events/stream";

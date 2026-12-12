@@ -38,7 +38,7 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      include: { organization: { select: { status: true, pastDueSince: true } } },
+      include: { organization: { select: { status: true, pastDueSince: true, trialEndsAt: true } } },
     });
     // Cambiar la contraseña cierra las sesiones abiertas en otros dispositivos.
     if (!user || sessionRevoked(payload.iat, user.passwordChangedAt)) throw new UnauthorizedException('La sesión venció');
@@ -51,6 +51,7 @@ export class AuthGuard implements CanActivate {
       organizationId: user.organizationId,
       organizationStatus: user.organization?.status ?? null,
       pastDueSince: user.organization?.pastDueSince ?? null,
+      trialEndsAt: user.organization?.trialEndsAt ?? null,
     };
 
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, targets);

@@ -99,6 +99,17 @@ docker compose -f docker-compose.prod.yml --profile tunnel --profile autoupdate 
 
 Para probar imágenes armadas en esta PC en lugar de las de GHCR: `docker compose -f docker-compose.prod.yml up -d --build`.
 
+### n8n y Evolution desde Railway
+
+La web corre en Vercel y la API en Railway. n8n, Evolution y Ollama siguen en la PC, en `C:\Users\Usuario\Documents\Automatizaciones\docker-compose.yml`. Ese compose tiene un servicio `cloudflared` que los publica en:
+
+| Dirección | Va a |
+| --- | --- |
+| `https://n8n.nexoflowlabs.com` | `http://n8n:5678` |
+| `https://evolution.nexoflowlabs.com` | `http://evolution-api:8080` |
+
+En Railway, `N8N_URL` y `EVOLUTION_URL` apuntan a esas direcciones. `N8N_WEBHOOK_URL` y `BOT_EVOLUTION_URL` siguen con los nombres internos de Docker, porque los usan n8n y Evolution entre ellos, dentro de la PC.
+
 ### Pasar la base a Supabase
 
 1. En Supabase: *Project → Connect → Session pooler*. Esa cadena funciona por IPv4 y sirve para un servidor siempre prendido.

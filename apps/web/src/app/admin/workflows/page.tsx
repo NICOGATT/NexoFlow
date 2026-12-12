@@ -1,11 +1,11 @@
 "use client";
 
 import { motion } from "motion/react";
-import { AlertTriangle, ExternalLink, Link2, Lock, Pause, Play, RefreshCw } from "lucide-react";
+import { AlertTriangle, ExternalLink, Link2, Lock, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageTitle } from "@/components/shell";
-import { ErrorNote, Spinner, StatusPill } from "@/components/ui";
+import { ErrorNote, Spinner, StatusPill, Switch } from "@/components/ui";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 
@@ -166,15 +166,13 @@ export default function WorkflowsPage() {
                       )}
                     </td>
                     <td className="px-5 py-3">
-                      <div className="flex justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-2">
                         {w.isTemplate ? (
                           <span className="btn btn-ghost px-2.5 py-1.5 opacity-60" title="La plantilla no se activa: se copia para cada cliente">
                             <Lock className="h-4 w-4" />
                           </span>
                         ) : (
-                          <button className="btn btn-ghost px-2.5 py-1.5" onClick={() => toggle(w)} disabled={busy === w.id || !data?.enabled} aria-label={w.active ? "Pausar" : "Activar"} title={w.active ? "Pausar" : "Activar"}>
-                            {busy === w.id ? <Spinner className="h-4 w-4" /> : w.active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                          </button>
+                          <Switch checked={w.active} onChange={() => toggle(w)} busy={busy === w.id} disabled={!data?.enabled} label={w.active ? "Pausar workflow" : "Activar workflow"} />
                         )}
                         {!w.automation && !w.isTemplate && (
                           <button className="btn btn-ghost px-2.5 py-1.5" onClick={() => setLinking(linking === w.id ? null : w.id)} aria-label="Vincular a un cliente" title="Vincular a un cliente">

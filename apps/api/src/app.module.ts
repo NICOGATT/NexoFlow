@@ -7,6 +7,7 @@ import { AdminModule } from './admin/admin.module.js';
 import { AccountStatusGuard } from './auth/account-status.guard.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BotsModule } from './bots/bots.module.js';
 import { AutomationsModule } from './automations/automations.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { validateEnv } from './config/env.js';
@@ -16,6 +17,7 @@ import { OrganizationsModule } from './organizations/organizations.module.js';
 import { PlansModule } from './plans/plans.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { SupportModule } from './support/support.js';
+import { WhatsappModule } from './whatsapp/whatsapp.module.js';
 
 @Module({
   imports: [
@@ -32,6 +34,8 @@ import { SupportModule } from './support/support.js';
     AutomationsModule,
     AdminModule,
     SupportModule,
+    WhatsappModule,
+    BotsModule,
   ],
   providers: [
     // Orden: límite de requests → sesión → estado de pago.

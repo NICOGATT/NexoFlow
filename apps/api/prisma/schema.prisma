@@ -18,6 +18,7 @@ enum Role {
 }
 
 enum AccountStatus {
+  TRIALING // prueba gratis: entra sin pagar hasta trialEndsAt
   PENDING_PAYMENT
   ACTIVE
   PAST_DUE
@@ -71,26 +72,36 @@ model User {
 }
 
 model Organization {
-  id               String        @id @default(cuid())
-  name             String
-  legalName        String?
-  taxId            String?
-  country          String
-  logoUrl          String?
-  status           AccountStatus @default(PENDING_PAYMENT)
-  plan             Plan          @relation(fields: [planId], references: [id])
-  planId           String
-  stripeCustomerId String?       @unique
-  internalNotes    String? // nunca sale en endpoints de cliente
-  pastDueSince     DateTime? // arranca la cuenta de días de gracia
-  welcomeSeenAt    DateTime? // la animación de bienvenida se muestra una sola vez
-  users            User[]
-  subscription     Subscription?
-  payments         Payment[]
-  automations      Automation[]
-  tickets          Ticket[]
-  createdAt        DateTime      @default(now())
-  canceledAt       DateTime?
+  id                  String        @id @default(cuid())
+  name                String
+  legalName           String?
+  taxId               String?
+  country             String
+  logoUrl             String?
+  status              AccountStatus @default(PENDING_PAYMENT)
+  plan                Plan          @relation(fields: [planId], references: [id])
+  planId              String
+  stripeCustomerId    String?       @unique
+  internalNotes       String? // nunca sale en endpoints de cliente
+  pastDueSince        DateTime? // arranca la cuenta de días de gracia
+  welcomeSeenAt       DateTime? // la animación de bienvenida se muestra una sola vez
+  trialEndsAt         DateTime? // fin de la prueba gratis
+  whatsappInstance    String?       @unique // instancia de Evolution API de este negocio
+  whatsappNumber      String? // número vinculado, solo dígitos
+  whatsappConnectedAt DateTime?
+  // Bot de turnos: servicios, precios, horarios y datos que lee el workflow del cliente.
+  businessProfile     Json?
+  botWorkflowId       String?       @unique // su copia del workflow plantilla en n8n
+  botWebhookPath      String?       @unique // webhook de su workflow en n8n
+  botTokenHash        String? // sha256 del token con el que su workflow lee businessProfile
+  calendarId          String? // calendario de Google donde se agendan sus turnos
+  users               User[]
+  subscription        Subscription?
+  payments            Payment[]
+  automations         Automation[]
+  tickets             Ticket[]
+  createdAt           DateTime      @default(now())
+  canceledAt          DateTime?
 }
 
 model Plan {

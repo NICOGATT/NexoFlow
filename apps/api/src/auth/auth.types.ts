@@ -9,6 +9,7 @@ export interface AuthUser {
   organizationId: string | null;
   organizationStatus: AccountStatus | null;
   pastDueSince: Date | null;
+  trialEndsAt: Date | null;
 }
 
 export const SESSION_COOKIE = 'nf_session';

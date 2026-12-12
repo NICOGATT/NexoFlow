@@ -50,7 +50,9 @@ export class BillingService {
 
     if (org.status === 'ACTIVE' || org.status === 'PAST_DUE') throw new ConflictException('Tu plan ya está activo');
     if (org.status === 'SUSPENDED') throw new ConflictException('Regularizá el pago desde Facturación');
-    if (!org.plan.stripeMonthlyPriceId || !org.plan.stripeSetupPriceId) {
+    // Con alta en 0 el plan es solo suscripción: no hace falta (ni se cobra) el precio único.
+    const withSetup = org.plan.setupAmount > 0;
+    if (!org.plan.stripeMonthlyPriceId || (withSetup && !org.plan.stripeSetupPriceId)) {
       throw new ServiceUnavailableException('Este plan todavía no tiene precios en Stripe');
     }
 
@@ -71,7 +73,7 @@ export class BillingService {
       client_reference_id: org.id,
       line_items: [
         { price: org.plan.stripeMonthlyPriceId, quantity: 1 }, // recurrente
-        { price: org.plan.stripeSetupPriceId, quantity: 1 }, // único: solo en la primera factura
+        ...(withSetup ? [{ price: org.plan.stripeSetupPriceId!, quantity: 1 }] : []), // único: solo en la primera factura
       ],
       metadata: { orgId: org.id },
       subscription_data: { metadata: { orgId: org.id } },
@@ -217,7 +219,7 @@ export class BillingService {
       },
     });
     const out: PortalEvent[] = [{ orgId, type: 'account.status_changed', data: { from: prev, to: next } }];
-    if (next === 'ACTIVE' && prev === 'PENDING_PAYMENT') out.push({ orgId, type: 'account.activated', data: {} });
+    if (next === 'ACTIVE' && (prev === 'PENDING_PAYMENT' || prev === 'TRIALING')) out.push({ orgId, type: 'account.activated', data: {} });
     return out;
   }
 
@@ -276,6 +278,20 @@ export class BillingService {
       const events = await this.prisma.$transaction((tx) => this.changeStatus(tx, id, 'PAST_DUE', 'SUSPENDED'));
       events.forEach((e) => this.events.publish(e));
       this.logger.log(`Organización ${id} suspendida por falta de pago`);
+    }
+  }
+
+  /** Cada hora: las pruebas gratis vencidas pasan a PENDING_PAYMENT (el acceso ya se corta al vencer). */
+  @Interval('trial-end', 60 * 60 * 1000)
+  async endExpiredTrials() {
+    const expired = await this.prisma.organization.findMany({
+      where: { status: 'TRIALING', trialEndsAt: { lt: new Date() } },
+      select: { id: true },
+    });
+    for (const { id } of expired) {
+      const events = await this.prisma.$transaction((tx) => this.changeStatus(tx, id, 'TRIALING', 'PENDING_PAYMENT'));
+      events.forEach((e) => this.events.publish(e));
+      this.logger.log(`Organización ${id}: terminó la prueba gratis`);
     }
   }
 
